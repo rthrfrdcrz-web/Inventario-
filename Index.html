@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Inventario</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --border: #e2e8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--primary);
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-plus {
+      background: var(--success);
+      padding: 6px 10px;
+    }
+
+    .btn-minus {
+      background: var(--danger);
+      padding: 6px 10px;
+    }
+
+    .btn-delete {
+      background: #475569;
+      padding: 6px 10px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-low {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .meta-sub {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 24px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📦 Sistema de Inventario</h1>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-outline" onclick="cargarDesdeSheet()">🔄 Actualizar</button>
+        <button class="btn-outline" onclick="exportarCSV()">⬇ Exportar CSV</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Productos registrados</div>
+        <div class="stat-value" id="statItems">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unidades totales</div>
+        <div class="stat-value" id="statUnits">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valor total</div>
+        <div class="stat-value" id="statValue" style="color: var(--success);">0.00</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Agregar o sumar al inventario</h2>
+      <form class="form-grid" onsubmit="guardarProducto(event)">
+        <select id="ubicacion" required>
+          <option value="LADO DERECHO">LADO DERECHO</option>
+          <option value="LADO IZQUIERDO">LADO IZQUIERDO</option>
+          <option value="CENTRO">CENTRO</option>
+          <option value="ESTANTE 1">ESTANTE 1</option>
+          <option value="ESTANTE 2">ESTANTE 2</option>
+        </select>
+        <input id="caja" type="text" placeholder="N° de caja" required />
+        <input id="codigo" type="text" placeholder="Código (ej. 130.093)" required />
+        <input id="nombre" type="text" placeholder="Nombre o descripción" required />
+        <input id="cantidad" type="number" min="1" placeholder="Cantidad" required />
+        <input id="precio" type="number" min="0" step="0.01" placeholder="Precio unitario" required />
+        <input id="quienIngreso" type="text" placeholder="Quién ingresó" />
+        <button class="btn-primary" type="submit">+ Guardar</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <input
+          id="buscar"
+          class="search-box"
+          type="text"
+          placeholder="🔍 Buscar por ubicación, N° de caja, código o nombre..."
+          oninput="renderizar()"
+        />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ubicación</th>
+              <th>N° Caja</th>
+              <th>Código</th>
+              <th>Producto</th>
+              <th>Stock</th>
+              <th>P/U</th>
+              <th>Subtotal</th>
+              <th>Ingresó / Sacó y Fecha</th>
+              <th>Movimiento</th>
+            </tr>
+          </thead>
+          <tbody id="tablaCuerpo"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT
+    const APPS_SCRIPT_URL = "PEGA_AQUI_TU_URL_DE_APPS_SCRIPT";
+    let items = [];
+
+    function mostrarAviso(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function fechaActual() {
+      return new Date().toLocaleString("es-BO", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    async function cargarDesdeSheet() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
+        const json = await res.json();
+        if (!json.ok) throw new Error("Respuesta no válida");
+        items = (json.items || []).map((r) => ({
+          ubicacion: String(r.ubicacion || "-"),
+          caja: String(r.caja || "-"),
+          codigo: String(r.codigo || ""),
+          nombre: String(r.nombre || ""),
+          cantidad: Number(r.cantidad || 0),
+          precio: Number(r.precio || 0),
+          ingresadoPor: String(r.ingresadoPor || "-"),
+          fechaIngreso: String(r.fechaIngreso || "-"),
+          sacadoPor: String(r.sacadoPor || "-"),
+          fechaSalida: String(r.fechaSalida || "-"),
+        }));
+        renderizar();
+      } catch (err) {
+        mostrarAviso("Error al cargar Google Sheets");
+      }
+    }
+
+    async function enviarAccion(action, item) {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, item }),
+      });
+      setTimeout(cargarDesdeSheet, 500);
+    }
+
+    async function guardarProducto(e) {
+      e.preventDefault();
+      const ubicacion = document.getElementById("ubicacion").value;
+      const caja = document.getElementById("caja").value.trim();
+      const codigo = document.getElementById("codigo").value.trim();
+      const nombre = document.getElementById("nombre").value.trim();
+      const cantidad = parseInt(document.getElementById("cantidad").value, 10);
+      const precio = parseFloat(document.getElementById("precio").value);
+      const quienIngreso = document.getElementById("quienIngreso").value.trim();
+
+      if (!ubicacion || !caja || !codigo || !nombre || isNaN(cantidad) || cantidad <= 0 || isNaN(precio)) return;
+
+      const ahora = fechaActual();
+      const idx = items.findIndex((p) => p.codigo.toLowerCase() === codigo.toLowerCase());
+
+      let registro;
+      if (idx >= 0) {
+        registro = {
+          ...items[idx],
+          ubicacion,
+          caja,
+          nombre,
+          cantidad: items[idx].cantidad + cantidad,
+          precio,
+          ingresadoPor: quienIngreso || items[idx].ingresadoPor,
+          fechaIngreso: ahora,
+        };
+        items[idx] = registro;
+        mostrarAviso(`Actualizado: ${codigo}`);
+      } else {
+        registro = {
+          ubicacion,
+          caja,
+          codigo,
+          nombre,
+          cantidad,
+          precio,
+          ingresadoPor: quienIngreso || "-",
+          fechaIngreso: ahora,
+          sacadoPor: "-",
+          fechaSalida: "-",
+        };
+        items.push(registro);
+        mostrarAviso(`Agregado: ${nombre}`);
+      }
+
+      renderizar();
+      e.target.reset();
+      document.getElementById("ubicacion").value = ubicacion;
+      document.getElementById("caja").focus();
+      await enviarAccion("upsert", registro);
+    }
+
+    async function moverStock(codigo, delta) {
+      const item = items.find((p) => p.codigo === codigo);
+      if (!item) return;
+      if (item.cantidad + delta < 0) {
+        mostrarAviso("Stock insuficiente");
+        return;
+      }
+      if (delta < 0) {
+        const quienSaco = prompt("¿Quién quitó o sacó el material?");
+        if (quienSaco === null) return;
+        item.sacadoPor = quienSaco.trim() || "-";
+        item.fechaSalida = fechaActual();
+      }
+      item.cantidad += delta;
+      renderizar();
+      await enviarAccion("upsert", item);
+    }
+
+    async function eliminarItem(codigo) {
+      const idx = items.findIndex((p) => p.codigo === codigo);
+      if (idx < 0) return;
+      const eliminado = items[idx];
+      items.splice(idx, 1);
+      renderizar();
+      mostrarAviso(`Eliminado: ${codigo}`);
+      await enviarAccion("delete", eliminado);
+    }
+
+    function exportarCSV() {
+      if (!items.length) {
+        mostrarAviso("No hay datos para exportar");
+        return;
+      }
+      const filas = [
+        ["Ubicacion", "N Caja", "Codigo", "Nombre", "Cantidad", "Precio Unitario", "Subtotal", "Quien Ingreso", "Fecha Ingreso", "Quien Saco", "Fecha Salida"],
+        ...items.map((p) => [
+          `"${String(p.ubicacion || "").replace(/"/g, '""')}"`,
+          `"${String(p.caja || "").replace(/"/g, '""')}"`,
+          p.codigo,
+          `"${p.nombre.replace(/"/g, '""')}"`,
+          p.cantidad,
+          p.precio.toFixed(2),
+          (p.cantidad * p.precio).toFixed(2),
+          `"${String(p.ingresadoPor || "-").replace(/"/g, '""')}"`,
+          `"${String(p.fechaIngreso || "-").replace(/"/g, '""')}"`,
+          `"${String(p.sacadoPor || "-").replace(/"/g, '""')}"`,
+          `"${String(p.fechaSalida || "-").replace(/"/g, '""')}"`,
+        ]),
+      ];
+      const csv = filas.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "inventario.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarAviso("CSV descargado");
+    }
+
+    function renderizar() {
+      const filtro = document.getElementById("buscar").value.trim().toLowerCase();
+      const filtrados = items.filter(
+        (p) =>
+          String(p.ubicacion || "").toLowerCase().includes(filtro) ||
+          String(p.caja || "").toLowerCase().includes(filtro) ||
+          p.codigo.toLowerCase().includes(filtro) ||
+          p.nombre.toLowerCase().includes(filtro) ||
+          String(p.ingresadoPor || "").toLowerCase().includes(filtro) ||
+          String(p.fechaIngreso || "").toLowerCase().includes(filtro) ||
+          String(p.sacadoPor || "").toLowerCase().includes(filtro)
+      );
+
+      const totalItems = items.length;
+      const totalUnits = items.reduce((acc, p) => acc + p.cantidad, 0);
+      const totalValue = items.reduce((acc, p) => acc + p.cantidad * p.precio, 0);
+
+      document.getElementById("statItems").textContent = totalItems;
+      document.getElementById("statUnits").textContent = totalUnits;
+      document.getElementById("statValue").textContent = totalValue.toFixed(2);
+
+      const tbody = document.getElementById("tablaCuerpo");
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">No hay productos para mostrar.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados
+        .map((p) => {
+          const subtotal = p.cantidad * p.precio;
+          const lowBadge = p.cantidad <= 2 ? `<span class="badge-low">BAJO</span>` : "";
+          return `
+            <tr>
+              <td>${p.ubicacion || "-"}</td>
+              <td>${p.caja || "-"}</td>
+              <td><strong>${p.codigo}</strong></td>
+              <td>${p.nombre}${lowBadge}</td>
+              <td><strong>${p.cantidad}</strong></td>
+              <td>${p.precio.toFixed(2)}</td>
+              <td><strong>${subtotal.toFixed(2)}</strong></td>
+              <td>
+                <span>Ingresó: <strong>${p.ingresadoPor || "-"}</strong></span>
+                <span class="meta-sub">Fecha ingreso: ${p.fechaIngreso || "-"}</span>
+                <span class="meta-sub">Sacó: <strong>${p.sacadoPor || "-"}</strong></span>
+                <span class="meta-sub">Fecha salida: ${p.fechaSalida || "-"}</span>
+              </td>
+              <td>
+                <div class="actions">
+                  <button class="btn-plus" onclick="moverStock('${p.codigo}', 1)">+1</button>
+                  <button class="btn-minus" onclick="moverStock('${p.codigo}', -1)">-1</button>
+                  <button class="btn-delete" onclick="eliminarItem('${p.codigo}')">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    cargarDesdeSheet();
+    setInterval(cargarDesdeSheet, 10000);
+  </script>
+</body>
+</html>
